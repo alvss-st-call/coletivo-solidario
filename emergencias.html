@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergências - Programa Mundial de Alimentos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        /* Reset e estilos base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary-blue: #0066b3;
+            --secondary-blue: #004c8c;
+            --accent-orange: #ff6b00;
+            --emergency-red: #d32f2f;
+            --light-gray: #f5f5f5;
+            --dark-gray: #333;
+            --white: #ffffff;
+        }
+        
+        body {
+            line-height: 1.6;
+            color: var(--dark-gray);
+            background-color: var(--white);
+        }
+        
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        ul {
+            list-style: none;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            border: none;
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-orange);
+            color: var(--white);
+        }
+        
+        .btn-primary:hover {
+            background-color: #e55e00;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 0, 0.3);
+        }
+        
+        .btn-emergency {
+            background-color: var(--emergency-red);
+            color: var(--white);
+        }
+        
+        .btn-emergency:hover {
+            background-color: #b71c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary-blue);
+            border: 2px solid var(--primary-blue);
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--primary-blue);
+            color: var(--white);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 102, 179, 0.3);
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        /* Header */
+        header {
+            background-color: var(--white);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .header-top {
+            background-color: var(--primary-blue);
+            color: var(--white);
+            padding: 8px 0;
+            font-size: 14px;
+        }
+        
+        .header-top .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-top-links a {
+            margin-left: 20px;
+            transition: opacity 0.3s ease;
+        }
+        
+        .header-top-links a:hover {
+            opacity: 0.8;
+        }
+        
+        .header-main {
+            padding: 15px 0;
+        }
+        
+        .header-main .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo img {
+            height: 50px;
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover img {
+            transform: scale(1.05);
+        }
+        
+        .logo-text {
+            margin-left: 10px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            font-size: 1.2rem;
+        }
+        
+        .nav-menu {
+            display: flex;
+        }
+        
+        .nav-menu li {
+            margin-left: 25px;
+            position: relative;
+        }
+        
+        .nav-menu a {
+            font-weight: 600;
+            color: var(--dark-gray);
+            padding: 5px 0;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-menu a:hover {
+            color: var(--primary-blue);
+        }
+        
+        .nav-menu a.active {
+            color: var(--primary-blue);
+        }
+        
+        .nav-menu a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary-blue);
+        }
+        
+        .nav-menu a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--primary-blue);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-menu a:hover::after {
+            width: 100%;
+        }
+        
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--primary-blue);
+            transition: color 0.3s ease;
+        }
+        
+        .mobile-menu-btn:hover {
+            color: var(--accent-orange);
+        }
+        
+        /* Emergency Alert Banner */
+        .emergency-alert {
+            background-color: var(--emergency-red);
+            color: var(--white);
+            padding: 15px 0;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                background-color: var(--emergency-red);
+            }
+            50% {
+                background-color: #f44336;
+            }
+            100% {
+                background-color: var(--emergency-red);
+            }
+        }
+        
+        .emergency-alert a {
+            text-decoration: underline;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+        
+        .emergency-alert a:hover {
+            color: #ffcdd2;
+        }
+        
+        /* Hero Section */
+        .emergencies-hero {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1583324114696-4d57bf5b552b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            color: var(--white);
+            padding: 100px 0;
+            text-align: center;
+        }
+        
+        .emergencies-hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .emergencies-hero p {
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto 30px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Current Emergencies Section */
+        .current-emergencies {
+            padding: 80px 0;
+            background-color: var(--white);
+        }
+        
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .section-title h2 {
+            font-size: 2rem;
+            color: var(--primary-blue);
+            margin-bottom: 15px;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .section-title h2::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background-color: var(--accent-orange);
+        }
+        
+        .section-title p {
+            max-width: 700px;
+            margin: 20px auto 0;
+            color: var(--dark-gray);
+            font-size: 1.1rem;
+        }
+        
+        .emergencies-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        
+        .emergency-card {
+            background-color: var(--white);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+        
+        .emergency-card:hover {
+            transform: translateY(-10px);
+        }
+        
+        .emergency-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background-color: var(--emergency-red);
+        }
+        
+        .emergency-card.high-priority::before {
+            background: linear-gradient(90deg, var(--emergency-red), var(--accent-orange));
+        }
+        
+        .emergency-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background-color: var(--emergency-red);
+            color: var(--white);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 2;
+        }
+        
+        .emergency-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .emergency-card-content {
+            padding: 25px;
+        }
+        
+        .emergency-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--primary-blue);
+        }
+        
+        .emergency-card p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .emergency-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--emergency-red);
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--dark-gray);
+        }
+        
+        /* Emergency Map Section */
+        .emergency-map-section {
+            padding: 80px 0;
+            background-color: var(--light-gray);
+        }
+        
+        .map-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+        
+        .map-wrapper {
+            height: 500px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        #emergency-map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .map-info {
+            background-color: var(--white);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .map-info h3 {
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        
+        .emergency-list {
+            max-height: 350px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        
+        .emergency-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .emergency-item:hover {
+            background-color: var(--light-gray);
+        }
+        
+        .emergency-item.active {
+            background-color: rgba(211, 47, 47, 0.1);
+            border-left: 4px solid var(--emergency-red);
+        }
+        
+        .emergency-name {
+            font-weight: 600;
+        }
+        
+        .emergency-priority {
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .priority-high {
+            background-color: var(--emergency-red);
+            color: var(--white);
+        }
+        
+        .priority-medium {
+            background-color: var(--accent-orange);
+            color: var(--white);
+        }
+        
+        .priority-low {
+            background-color: var(--primary-blue);
+            color: var(--white);
+        }
+        
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .legend-high {
+            background-color: var(--emergency-red);
+        }
+        
+        .legend-medium {
+            background-color: var(--accent-orange);
+        }
+        
+        .legend-low {
+            background-color: var(--primary-blue);
+        }
+        
+        /* Response Section */
+        .response-section {
+            padding: 80px 0;
+            background-color: var(--white);
+        }
+        
+        .response-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .response-tab {
+            padding: 12px 24px;
+            background-color: var(--white);
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .response-tab:hover {
+            border-color: var(--primary-blue);
+        }
+        
+        .response-tab.active {
+            background-color: var(--primary-blue);
+            color: var(--white);
+            border-color: var(--primary-blue);
+        }
+        
+        .response-content {
+            display: none;
+        }
+        
+        .response-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .response-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        
+        .response-card {
+            background-color: var(--white);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .response-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .response-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+        
+        .response-card-content {
+            padding: 25px;
+        }
+        
+        .response-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--primary-blue);
+        }
+        
+        .response-card p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        /* Emergency Stats Section */
+        .emergency-stats-section {
+            padding: 80px 0;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+            color: var(--white);
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 30px 20px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-item i {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: var(--accent-orange);
+        }
+        
+        .stat-item .number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .stat-item .label {
+            font-size: 1rem;
+        }
+        
+        /* How to Help Section */
+        .how-to-help {
+            padding: 80px 0;
+            background-color: var(--light-gray);
+        }
+        
+        .help-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        
+        .help-option {
+            background-color: var(--white);
+            padding: 40px 30px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .help-option:hover {
+            transform: translateY(-10px);
+        }
+        
+        .help-option i {
+            font-size: 3rem;
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+        }
+        
+        .help-option h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: var(--primary-blue);
+        }
+        
+        .help-option p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        /* CTA Section */
+        .cta-section {
+            padding: 80px 0;
+            background: linear-gradient(rgba(211, 47, 47, 0.9), rgba(211, 47, 47, 0.9)), url('https://images.unsplash.com/photo-1583324114696-4d57bf5b552b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            color: var(--white);
+            text-align: center;
+        }
+        
+        .cta-section h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        
+        .cta-section p {
+            max-width: 700px;
+            margin: 0 auto 30px;
+            font-size: 1.1rem;
+        }
+        
+        /* Footer */
+        footer {
+            background-color: #1a1a1a;
+            color: var(--white);
+            padding: 60px 0 20px;
+            position: relative;
+        }
+        
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--accent-orange));
+        }
+        
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .footer-logo img {
+            height: 40px;
+            transition: transform 0.3s ease;
+        }
+        
+        .footer-logo:hover img {
+            transform: scale(1.05);
+        }
+        
+        .footer-logo-text {
+            margin-left: 10px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .footer-about p {
+            margin-bottom: 20px;
+            color: #ccc;
+            line-height: 1.6;
+        }
+        
+        .footer-links h3 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--white);
+            position: relative;
+            padding-bottom: 10px;
+        }
+        
+        .footer-links h3::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 30px;
+            height: 2px;
+            background-color: var(--accent-orange);
+        }
+        
+        .footer-links ul li {
+            margin-bottom: 10px;
+        }
+        
+        .footer-links a {
+            color: #ccc;
+            transition: all 0.3s ease;
+            position: relative;
+            padding-left: 0;
+            transition: padding-left 0.3s ease, color 0.3s ease;
+        }
+        
+        .footer-links a:hover {
+            color: var(--white);
+            padding-left: 10px;
+        }
+        
+        .footer-links a::before {
+            content: '›';
+            position: absolute;
+            left: -10px;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .footer-links a:hover::before {
+            left: 0;
+            opacity: 1;
+            color: var(--accent-orange);
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #333;
+            color: var(--white);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        .social-links a:hover {
+            background-color: var(--primary-blue);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 102, 179, 0.4);
+        }
+        
+        .footer-bottom {
+            border-top: 1px solid #333;
+            padding-top: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 0.9rem;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .emergencies-grid,
+            .response-grid,
+            .stats-container,
+            .help-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .map-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background-color: var(--white);
+                flex-direction: column;
+                padding: 20px;
+                box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+                z-index: 1000;
+            }
+            
+            .nav-menu.active {
+                display: flex;
+            }
+            
+            .nav-menu li {
+                margin: 10px 0;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .emergencies-hero h1 {
+                font-size: 2rem;
+            }
+            
+            .emergencies-grid,
+            .response-grid,
+            .stats-container,
+            .help-options {
+                grid-template-columns: 1fr;
+            }
+            
+            .response-tabs {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .emergencies-hero {
+                padding: 60px 0;
+            }
+            
+            .current-emergencies,
+            .emergency-map-section,
+            .response-section,
+            .emergency-stats-section,
+            .how-to-help,
+            .cta-section {
+                padding: 50px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-top">
+            <div class="container">
+                <div class="header-top-links">
+                    <a href="#">English</a>
+                    <a href="#">Contato</a>
+                </div>
+            </div>
+        </div>
+        <div class="header-main">
+            <div class="container">
+                <div class="logo">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgNTAiPjxwYXRoIGZpbGw9IiMwMDY2YjMiIGQ9Ik0zMCAxMGgxNDBjMTEgMCAyMCA5IDIwIDIwdjEwYzAgMTEtOSAyMC0yMCAyMEgzMEMxOSA1MCAxMCA0MSAxMCAzMFYzMGMwLTExIDktMjAgMjAtMjB6Ii8+PHN0eWxlPi5zdDAge2ZpbGw6I2ZmZmZmZjt9PC9zdHlsZT48dGV4dCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMCAzNSkiIGNsYXNzPSJzdDAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMCI+V0ZQPC90ZXh0Pjwvc3ZnPg==" alt="WFP Logo">
+                    <div class="logo-text">Programa Mundial de Alimentos</div>
+                </div>
+                <nav>
+                    <button class="mobile-menu-btn">☰</button>
+                    <ul class="nav-menu">
+                        <li><a href="index.html">Início</a></li>
+                        <li><a href="serviços.html">O que fazemos</a></li>
+                        <li><a href="emergencias.html" class="active">Emergências</a></li>
+                        <li><a href="doacoes.html">Doações</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Emergency Alert Banner -->
+    <div class="emergency-alert">
+        <div class="container">
+            <p>🚨 <strong>ALERTA DE EMERGÊNCIA:</strong> Crises alimentares se agravam no Iêmen, Sudão do Sul e Afeganistão. <a href="#current-emergencies">Saiba como ajudar</a></p>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="emergencies-hero">
+        <div class="container">
+            <h1>Resposta a Emergências</h1>
+            <p>O WFP está na linha de frente das crises humanitárias, fornecendo assistência alimentar vital para milhões de pessoas em situações de emergência em todo o mundo.</p>
+            <a href="#current-emergencies" class="btn btn-emergency">Ver Emergências Atuais</a>
+        </div>
+    </section>
+
+    <!-- Current Emergencies Section -->
+    <section class="current-emergencies" id="current-emergencies">
+        <div class="container">
+            <div class="section-title">
+                <h2>Crises Atuais</h2>
+                <p>Conheça as principais emergências onde o WFP está atuando para salvar vidas e fornecer assistência alimentar.</p>
+            </div>
+            
+            <div class="emergencies-grid">
+                <div class="emergency-card high-priority">
+                    <div class="emergency-badge">ALTA PRIORIDADE</div>
+                    <img src="../images/img3.jpg" alt="Crise no Iêmen">
+                    <div class="emergency-card-content">
+                        <h3>Crise no Iêmen</h3>
+                        <p>O Iêmen enfrenta a maior crise humanitária do mundo, com mais de 20 milhões de pessoas precisando de assistência alimentar devido ao conflito prolongado.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">13M</div>
+                                <div class="stat-label">Pessoas em risco</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">2.3M</div>
+                                <div class="stat-label">Crianças desnutridas</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+                
+                <div class="emergency-card high-priority">
+                    <div class="emergency-badge">ALTA PRIORIDADE</div>
+                    <img src="../images/img2.jpg" alt="Fome no Sudão do Sul">
+                    <div class="emergency-card-content">
+                        <h3>Fome no Sudão do Sul</h3>
+                        <p>Conflitos e mudanças climáticas levaram milhões à beira da fome no Sudão do Sul, com comunidades inteiras enfrentando insegurança alimentar severa.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">7.2M</div>
+                                <div class="stat-label">Pessoas afetadas</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">1.4M</div>
+                                <div class="stat-label">Crianças desnutridas</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+                
+                <div class="emergency-card">
+                    <div class="emergency-badge">PRIORIDADE</div>
+                    <img src="https://healthnews.pt/wp-content/uploads/2021/08/Afeganistao.jpg" alt="Crise no Afeganistão">
+                    <div class="emergency-card-content">
+                        <h3>Crise no Afeganistão</h3>
+                        <p>Instabilidade política, crise econômica e seca severa deixaram milhões de afegãos em situação de insegurança alimentar aguda.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">18.9M</div>
+                                <div class="stat-label">Pessoas afetadas</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">3.2M</div>
+                                <div class="stat-label">Crianças desnutridas</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+                
+                <div class="emergency-card">
+                    <div class="emergency-badge">PRIORIDADE</div>
+                    <img src="https://ichef.bbci.co.uk/news/640/cpsprodpb/958B/production/_117538283_gettyimages-933029510.jpg" alt="Conflito na Síria">
+                    <div class="emergency-card-content">
+                        <h3>Conflito na Síria</h3>
+                        <p>Mais de uma década de conflito devastou a Síria, deixando milhões dependentes de assistência alimentar para sobreviver.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">12.4M</div>
+                                <div class="stat-label">Pessoas em insegurança alimentar</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">5.8M</div>
+                                <div class="stat-label">Refugiados</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+                
+                <div class="emergency-card">
+                    <img src="https://th.bing.com/th/id/R.d1654297f5713b8b7f072b2a535b09f7?rik=vRFcm9MOJPzOEQ&riu=http%3a%2f%2f4.bp.blogspot.com%2f-G2YjCNEWFmg%2fVQZsxVNTliI%2fAAAAAAAAAgs%2fADmnjFLG61M%2fs1600%2f4ff6c2a5b67733390b007486.jpg&ehk=uZRR3ooylGNxXHX0hFcsMrb6VYGbsyPjPRCkoEyyatc%3d&risl=&pid=ImgRaw&r=0" alt="Seca no Chifre da África">
+                    <div class="emergency-card-content">
+                        <h3>Seca no Chifre da África</h3>
+                        <p>Quinta temporada consecutiva de chuvas fracas ameaça milhões de pessoas com fome na Etiópia, Quênia e Somália.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">20M</div>
+                                <div class="stat-label">Pessoas afetadas</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">5.7M</div>
+                                <div class="stat-label">Crianças desnutridas</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+                
+                <div class="emergency-card">
+                    <img src="https://s.yimg.com/uu/api/res/1.2/BiIsRq.qIVIWDdxxitrrZw--~B/aD0zODQwO3c9NTc2MDtzbT0xO2FwcGlkPXl0YWNoeW9u/http://media.zenfs.com/en_us/News/ap_webfeeds/e3577ae50d8b4882ae6f26ebab5db610.jpg" alt="Crise no Haiti">
+                    <div class="emergency-card-content">
+                        <h3>Crise no Haiti</h3>
+                        <p>Instabilidade política, desastres naturais e gangues violentas criaram uma crise humanitária profunda no Haiti.</p>
+                        <div class="emergency-stats">
+                            <div class="stat">
+                                <div class="stat-number">4.9M</div>
+                                <div class="stat-label">Pessoas afetadas</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-number">1.3M</div>
+                                <div class="stat-label">Em insegurança alimentar severa</div>
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-secondary btn-full">Saiba Mais</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Emergency Map Section -->
+    <section class="emergency-map-section">
+        <div class="container">
+            <div class="section-title">
+                <h2>Mapa de Emergências Globais</h2>
+                <p>Acompanhe as crises humanitárias onde o WFP está respondendo ativamente.</p>
+            </div>
+            
+            <div class="map-container">
+                <div class="map-wrapper">
+                    <div id="emergency-map"></div>
+                </div>
+                
+                <div class="map-info">
+                    <h3>Emergências Ativas</h3>
+                    <div class="emergency-list" id="emergency-list">
+                        <!-- Emergências serão carregadas via JavaScript -->
+                    </div>
+                    
+                    <div class="map-legend">
+                        <div class="legend-item">
+                            <div class="legend-color legend-high"></div>
+                            <span>Alta Prioridade</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color legend-medium"></div>
+                            <span>Prioridade</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color legend-low"></div>
+                            <span>Emergência</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Response Section -->
+    <section class="response-section">
+        <div class="container">
+            <div class="section-title">
+                <h2>Nossa Resposta</h2>
+                <p>Como o WFP atua em situações de emergência para salvar vidas e aliviar o sofrimento.</p>
+            </div>
+            
+            <div class="response-tabs">
+                <div class="response-tab active" data-tab="food">Assistência Alimentar</div>
+                <div class="response-tab" data-tab="logistics">Logística</div>
+                <div class="response-tab" data-tab="nutrition">Nutrição</div>
+                <div class="response-tab" data-tab="cash">Transferências de Dinheiro</div>
+            </div>
+            
+            <div class="response-content active" id="food-content">
+                <div class="response-grid">
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Distribuição de Alimentos">
+                        <div class="response-card-content">
+                            <h3>Distribuição de Alimentos</h3>
+                            <p>Fornecemos cestas básicas com alimentos essenciais como arroz, feijão, óleo e sal para famílias em situação de emergência.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Alimentos Especializados">
+                        <div class="response-card-content">
+                            <h3>Alimentos Especializados</h3>
+                            <p>Distribuímos alimentos terapêuticos prontos para uso para tratar crianças com desnutrição aguda.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1571019614241-5e5f5d0b3d7b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Alimentos Fortificados">
+                        <div class="response-card-content">
+                            <h3>Alimentos Fortificados</h3>
+                            <p>Fornecemos alimentos enriquecidos com micronutrientes essenciais para prevenir deficiências nutricionais.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="response-content" id="logistics-content">
+                <div class="response-grid">
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1583324114686-4d57bf5c552b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Transporte Aéreo">
+                        <div class="response-card-content">
+                            <h3>Transporte Aéreo</h3>
+                            <p>Operamos voos humanitários para alcançar áreas remotas e inacessíveis por terra durante emergências.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Armazenamento">
+                        <div class="response-card-content">
+                            <h3>Armazenamento</h3>
+                            <p>Mantemos estoques estratégicos de alimentos em armazéns localizados em regiões propensas a crises.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Coordenação">
+                        <div class="response-card-content">
+                            <h3>Coordenação Logística</h3>
+                            <p>Coordenamos a cadeia de suprimentos humanitária para múltiplas agências em situações de emergência.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="response-content" id="nutrition-content">
+                <div class="response-grid">
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Nutrição Infantil">
+                        <div class="response-card-content">
+                            <h3>Nutrição Infantil</h3>
+                            <p>Implementamos programas de nutrição para prevenir e tratar a desnutrição em crianças menores de 5 anos.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Gestantes e Lactantes">
+                        <div class="response-card-content">
+                            <h3>Gestantes e Lactantes</h3>
+                            <p>Fornecemos suplementação nutricional para mulheres grávidas e lactantes em situações de emergência.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Monitoramento">
+                        <div class="response-card-content">
+                            <h3>Monitoramento Nutricional</h3>
+                            <p>Avaliamos regularmente o estado nutricional das populações afetadas para direcionar intervenções.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="response-content" id="cash-content">
+                <div class="response-grid">
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Transferências em Dinheiro">
+                        <div class="response-card-content">
+                            <h3>Transferências em Dinheiro</h3>
+                            <p>Fornecemos assistência financeira direta para que as famílias possam comprar alimentos locais e atender outras necessidades.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Vouchers Eletrônicos">
+                        <div class="response-card-content">
+                            <h3>Vouchers Eletrônicos</h3>
+                            <p>Distribuímos vouchers que podem ser usados em mercados locais para comprar alimentos, fortalecendo economias locais.</p>
+                        </div>
+                    </div>
+                    <div class="response-card">
+                        <img src="https://images.unsplash.com/photo-1563013546-329c73fc5f58?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Mobile Money">
+                        <div class="response-card-content">
+                            <h3>Mobile Money</h3>
+                            <p>Utilizamos tecnologias de pagamento móvel para transferir fundos de forma rápida e segura em áreas remotas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Emergency Stats Section -->
+    <section class="emergency-stats-section">
+        <div class="container">
+            <div class="section-title">
+                <h2>Impacto em Números</h2>
+                <p>Nossa resposta de emergência em dados globais</p>
+            </div>
+            
+            <div class="stats-container">
+                <div class="stat-item">
+                    <i class="fas fa-utensils"></i>
+                    <div class="number">128.2M</div>
+                    <div class="label">Pessoas Atendidas</div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-truck"></i>
+                    <div class="number">4.6M</div>
+                    <div class="label">Toneladas de Alimentos</div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-dollar-sign"></i>
+                    <div class="number">2.1B</div>
+                    <div class="label">Em Assistência Financeira</div>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-heartbeat"></i>
+                    <div class="number">17.2M</div>
+                    <div class="label">Crianças com Nutrição Especial</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How to Help Section -->
+    <section class="how-to-help">
+        <div class="container">
+            <div class="section-title">
+                <h2>Como Você Pode Ajudar</h2>
+                <p>Junte-se a nós na resposta a emergências e ajude a salvar vidas</p>
+            </div>
+            
+            <div class="help-options">
+                <div class="help-option">
+                    <i class="fas fa-donate"></i>
+                    <h3>Faça uma Doação</h3>
+                    <p>Sua doação pode fornecer alimentos essenciais para famílias em situações de emergência.</p>
+                    <a href="doacoes.html" class="btn btn-primary">Doar Agora</a>
+                </div>
+                <div class="help-option">
+                    <i class="fas fa-hands-helping"></i>
+                    <h3>Torne-se Parceiro</h3>
+                    <p>Empresas e organizações podem se tornar parceiras do WFP na resposta a emergências.</p>
+                    <a href="#" class="btn btn-secondary">Saiba Mais</a>
+                </div>
+                <div class="help-option">
+                    <i class="fas fa-share-alt"></i>
+                    <h3>Divulgue a Causa</h3>
+                    <p>Compartilhe informações sobre as emergências e mobilize sua rede para ajudar.</p>
+                    <a href="#" class="btn btn-secondary">Compartilhar</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container">
+            <h2>Ajude a Salvar Vidas Hoje</h2>
+            <p>Milhões de pessoas dependem da nossa resposta de emergência para sobreviver. Sua doação pode fazer a diferença entre a vida e a morte.</p>
+            <a href="doacoes.html" class="btn btn-emergency">Doe para Emergências</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-about">
+                    <div class="footer-logo">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgNTAiPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0zMCAxMGgxNDBjMTEgMCAyMCA5IDIwIDIwdjEwYzAgMTEtOSAyMC0yMCAyMEgzMEMxOSA1MCAxMCA0MSAxMCAzMFYzMGMwLTExIDktMjAgMjAtMjB6Ii8+PHN0eWxlPi5zdDAge2ZpbGw6IzAwNjZiMzt9PC9zdHlsZT48dGV4dCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMCAzNSkiIGNsYXNzPSJzdDAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMCI+V0ZQPC90ZXh0Pjwvc3ZnPg==" alt="WFP Logo">
+                        <div class="footer-logo-text">Programa Mundial de Alimentos</div>
+                    </div>
+                    <p>O Programa Mundial de Alimentos das Nações Unidas é a maior agência humanitária combatendo a fome mundial, fornecendo assistência alimentar em emergências e trabalhando com comunidades para melhorar a nutrição e construir resiliência.</p>
+                    <div class="social-links">
+                        <a href="#" aria-label="Facebook">f</a>
+                        <a href="#" aria-label="Twitter">t</a>
+                        <a href="#" aria-label="Instagram">i</a>
+                        <a href="#" aria-label="YouTube">y</a>
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <h3>Sobre</h3>
+                    <ul>
+                        <li><a href="#">Nossa História</a></li>
+                        <li><a href="#">Liderança</a></li>
+                        <li><a href="#">Trabalhe Conosco</a></li>
+                        <li><a href="#">Transparência</a></li>
+                        <li><a href="#">Parcerias</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h3>Operações</h3>
+                    <ul>
+                        <li><a href="#">Emergências</a></li>
+                        <li><a href="#">Países</a></li>
+                        <li><a href="#">Projetos</a></li>
+                        <li><a href="#">Inovação</a></li>
+                        <li><a href="#">Relatórios</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h3>Participe</h3>
+                    <ul>
+                        <li><a href="#">Doe Agora</a></li>
+                        <li><a href="#">Torne-se Parceiro</a></li>
+                        <li><a href="#">Voluntarie-se</a></li>
+                        <li><a href="#">Campanhas</a></li>
+                        <li><a href="#">Contato</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2023 Programa Mundial de Alimentos. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Menu mobile
+        document.querySelector('.mobile-menu-btn').addEventListener('click', function() {
+            document.querySelector('.nav-menu').classList.toggle('active');
+        });
+        
+        // Fechar menu ao clicar em um link (em telas pequenas)
+        document.querySelectorAll('.nav-menu a').forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 768) {
+                    document.querySelector('.nav-menu').classList.remove('active');
+                }
+            });
+        });
+        
+        // Tabs de resposta a emergências
+        document.querySelectorAll('.response-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class de todas as tabs
+                document.querySelectorAll('.response-tab').forEach(t => {
+                    t.classList.remove('active');
+                });
+                
+                // Adiciona active class à tab clicada
+                this.classList.add('active');
+                
+                // Esconde todos os conteúdos
+                document.querySelectorAll('.response-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Mostra o conteúdo correspondente
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(`${tabId}-content`).classList.add('active');
+            });
+        });
+        
+        // Inicialização do mapa de emergências
+        function initEmergencyMap() {
+            // Criar o mapa
+            const map = L.map('emergency-map').setView([20, 0], 2);
+            
+            // Adicionar camada do mapa
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Dados das emergências ativas
+            const emergencies = [
+                { name: "Iêmen", lat: 15.5, lng: 48.0, priority: "high", people: 13.0, description: "Maior crise humanitária do mundo" },
+                { name: "Sudão do Sul", lat: 7.0, lng: 30.0, priority: "high", people: 7.2, description: "Conflito e insegurança alimentar" },
+                { name: "Afeganistão", lat: 33.0, lng: 65.0, priority: "medium", people: 18.9, description: "Crise econômica e seca" },
+                { name: "Síria", lat: 35.0, lng: 38.0, priority: "medium", people: 12.4, description: "Conflito prolongado" },
+                { name: "Etiópia", lat: 9.0, lng: 40.0, priority: "medium", people: 8.2, description: "Conflito no Tigray e seca" },
+                { name: "Somália", lat: 5.0, lng: 46.0, priority: "medium", people: 4.3, description: "Conflito e seca severa" },
+                { name: "Haiti", lat: 19.0, lng: -72.0, priority: "low", people: 4.9, description: "Instabilidade política e desastres naturais" },
+                { name: "República Democrática do Congo", lat: -4.0, lng: 21.0, priority: "low", people: 6.7, description: "Conflito e deslocamento" },
+                { name: "Myanmar", lat: 21.0, lng: 96.0, priority: "low", people: 3.4, description: "Conflito e crise política" },
+                { name: "Ucrânia", lat: 49.0, lng: 32.0, priority: "medium", people: 3.1, description: "Conflito e deslocamento" }
+            ];
+            
+            // Adicionar marcadores ao mapa
+            emergencies.forEach(emergency => {
+                let markerColor;
+                let markerRadius;
+                
+                if (emergency.priority === "high") {
+                    markerColor = "#d32f2f";
+                    markerRadius = 10;
+                } else if (emergency.priority === "medium") {
+                    markerColor = "#ff6b00";
+                    markerRadius = 8;
+                } else {
+                    markerColor = "#0066b3";
+                    markerRadius = 6;
+                }
+                
+                const marker = L.circleMarker([emergency.lat, emergency.lng], {
+                    color: markerColor,
+                    fillColor: markerColor,
+                    fillOpacity: 0.7,
+                    radius: markerRadius
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <h3 style="margin: 0 0 10px; color: #0066b3;">${emergency.name}</h3>
+                        <p><strong>Prioridade:</strong> ${getPriorityText(emergency.priority)}</p>
+                        <p><strong>Pessoas afetadas:</strong> ${emergency.people} milhões</p>
+                        <p>${emergency.description}</p>
+                    </div>
+                `);
+                
+                // Adicionar evento de clique para destacar a emergência na lista
+                marker.on('click', function() {
+                    highlightEmergencyInList(emergency.name);
+                });
+            });
+            
+            // Preencher a lista de emergências
+            const emergencyList = document.getElementById('emergency-list');
+            emergencies.forEach(emergency => {
+                const emergencyItem = document.createElement('div');
+                emergencyItem.className = 'emergency-item';
+                emergencyItem.innerHTML = `
+                    <div class="emergency-name">${emergency.name}</div>
+                    <div class="emergency-priority priority-${emergency.priority}">${getPriorityText(emergency.priority)}</div>
+                `;
+                
+                emergencyItem.addEventListener('click', function() {
+                    // Destacar item na lista
+                    document.querySelectorAll('.emergency-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // Centralizar mapa na emergência
+                    map.setView([emergency.lat, emergency.lng], 5);
+                });
+                
+                emergencyList.appendChild(emergencyItem);
+            });
+            
+            // Função auxiliar para obter texto da prioridade
+            function getPriorityText(priority) {
+                switch(priority) {
+                    case "high": return "Alta";
+                    case "medium": return "Média";
+                    case "low": return "Baixa";
+                    default: return "Emergência";
+                }
+            }
+            
+            // Função para destacar emergência na lista
+            function highlightEmergencyInList(emergencyName) {
+                document.querySelectorAll('.emergency-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.querySelector('.emergency-name').textContent === emergencyName) {
+                        item.classList.add('active');
+                        // Scroll para o item se necessário
+                        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+            }
+        }
+        
+        // Inicializar o mapa quando a página carregar
+        document.addEventListener('DOMContentLoaded', initEmergencyMap);
+    </script>
+</body>
+</html>
